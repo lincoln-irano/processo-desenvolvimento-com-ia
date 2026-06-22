@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: Weather Panel API
+  version: 1.0.0
+  description: Backend that proxies Open-Meteo to return current weather and a 7-day forecast for a city.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+  /weather:
+    get:
+      summary: Get current weather and 7-day forecast for a city
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+          description: City name to look up (resolved to coordinates via Open-Meteo geocoding).
+      responses:
+        "200":
+          description: Weather report for the resolved city
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherReport"
+        "400":
+          description: City parameter is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: City not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Failure while integrating with Open-Meteo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+    CityLocation:
+      type: object
+      properties:
+        name:
+          type: string
+        country:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+    CurrentWeather:
+      type: object
+      properties:
+        temperature:
+          type: number
+        apparentTemperature:
+          type: number
+        humidity:
+          type: number
+        windSpeed:
+          type: number
+        uvIndex:
+          type: number
+        precipitationProbability:
+          type: number
+        weatherCode:
+          type: integer
+        isDay:
+          type: boolean
+    DailyForecast:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        weatherCode:
+          type: integer
+        temperatureMax:
+          type: number
+        temperatureMin:
+          type: number
+        precipitationProbability:
+          type: number
+        uvIndex:
+          type: number
+    WeatherReport:
+      type: object
+      properties:
+        city:
+          $ref: "#/components/schemas/CityLocation"
+        current:
+          $ref: "#/components/schemas/CurrentWeather"
+        daily:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyForecast"
